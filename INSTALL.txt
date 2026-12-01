@@ -1,3 +1,10 @@
 Installation steps
-1. Extract the driver's package to Drivers folder, usually this is C:\Program Files (x86)\QualiSystems\CloudShell\Server\Drivers
-2. In the extracted driver's folder run install_driver.bat
+
+Requirements: CloudShell 2026.1 or later. The installer uses the Python in Server\python\3 (3.9 on CloudShell 2026.1, 3.13 on 2026.2 and later). Offline packages are included for Python 3.9 (32-bit and 64-bit) and Python 3.13 (64-bit). The packages folder is used offline, no internet access is needed.
+
+1. Extract the package to the Drivers folder, usually C:\Program Files (x86)\QualiSystems\CloudShell\Server\Drivers. The extracted folder must be named cloudshell-L1-polatis, because polatis.exe looks for a folder with that name next to it.
+2. If a previous version of this driver is running, stop it first (or restart the CloudShell Execution Server), otherwise its files cannot be replaced.
+3. Open a Command Prompt as administrator, go to the extracted folder and run install_driver.bat. To use a different Python 3, pass the full path of its python.exe as the first argument.
+4. The result is shown on screen and everything that happened is written to install_driver.log in the same folder. The file is appended to on every run. polatis.exe is created in the Drivers folder only when the environment was built and verified successfully.
+
+If the installation fails, send install_driver.log to support. It contains the Python that was used, its version, the packages that were installed and the output of every command.

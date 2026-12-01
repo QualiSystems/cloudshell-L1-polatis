@@ -14,6 +14,8 @@ from cloudshell.layer_one.core.helper.runtime_configuration import RuntimeConfig
 from cloudshell.layer_one.core.layer_one_driver_exception import LayerOneDriverException
 
 if TYPE_CHECKING:
+    from logging import Logger
+
     from cloudshell.cli.service.command_mode import CommandMode
     from cloudshell.cli.service.session_pool_context_manager import (
         SessionPoolContextManager,
@@ -37,10 +39,19 @@ class TL1SessionPolatis(TL1Session):
             host, username, password, port, on_session_start, *args, **kwargs
         )
 
-    def _connect_actions(self, prompt: str) -> None:
+    # cloudshell-cli 6.0.0 TCPSession still sends/receives str over the raw socket
+    def _send(self, command: str, logger: Logger) -> None:
+        self._handler.sendall(command.encode())
+
+    def _read_str_data(self) -> str:
+        return self._handler.recv(self._buffer_size).decode(errors="replace")
+
+    # cli 6 passes logger to both overrides; dropping it broke every TL1 session
+    def _connect_actions(self, prompt: str, logger: Logger) -> None:
         output = self.hardware_expect(
             f"ACT-USER::{self._username}:<counter>::{self._password};",
             expected_string=None,
+            logger=logger,
         )
         if "( nil )" in output:
             self.switch_name = ""
@@ -63,6 +74,7 @@ class TL1SessionPolatis(TL1Session):
         self,
         command: str,
         expected_string: str | None,
+        logger: Logger,
         action_map=None,
         error_map=None,
         timeout=None,
@@ -77,9 +89,11 @@ class TL1SessionPolatis(TL1Session):
         command = command.replace("<name>", self.switch_name)
         prompt = r"M\s+%d\s+([A-Z ]+)[^;]*;" % self._tl1_counter
 
-        rv = super().hardware_expect(
+        # skip TL1Session.hardware_expect: it bumps the counter and expects a new ctag
+        rv = super(TL1Session, self).hardware_expect(
             command,
             prompt,
+            logger,
             action_map,
             error_map,
             timeout,
@@ -96,7 +110,7 @@ class TL1SessionPolatis(TL1Session):
 
         status = match.groups()[0]
         if status != "COMPLD":
-            raise Exception(f"Error: Status '{status}': {rv}")
+            raise Exception(f'Error: Status "{status}": {rv}')
         return rv
 
 
@@ -153,4 +167,5 @@ class L1CliHandler:
             raise LayerOneDriverException(
                 "Cli Attributes is not defined, call Login command first"
             )
-        return self._cli.get_session(self._new_sessions(), command_mode)
+        # without a logger cli 6 logs to "cloudshell_cli", which no file handler sees
+        return self._cli.get_session(self._new_sessions(), command_mode, logger)

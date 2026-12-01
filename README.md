@@ -3,9 +3,9 @@
 
 # **Polatis L1 Shell**
 
-Release date: June 2019 
+Release date: December 2026 
 
-Shell version: 1.0.0
+Shell version: 4.0.0
 
 Document version: 1.0
 
@@ -46,7 +46,7 @@ The Polatis L1 shell is based on the [**Layer 1 Switch Shell Standard**](https:/
 
 Release: **Polatis L1 Shell**
 
-▪ CloudShell version: 8.0 and above
+▪ CloudShell version: 2026.1 and above. The driver runs on the server's bundled Python 3 (3.9 on 2026.1, 3.13 on 2026.2 and above); the offline packages cover both. For CloudShell versions with Python 2.7 only, use shell version 3.0.5
 
 ▪ Other: [version x.x]
 

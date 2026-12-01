@@ -1,5 +1,5 @@
 from unittest import TestCase
-from unittest.mock import Mock, call, patch
+from unittest.mock import Mock, patch
 
 from main import Main
 
@@ -51,12 +51,14 @@ class TestMain(TestCase):
     @patch("main.RuntimeConfiguration")
     @patch("main.XMLLogger")
     @patch("main.get_qs_logger")
+    @patch("main.set_log_level")
     @patch("main.CommandExecutor")
     @patch("main.DriverListener")
     def test_run_driver(
         self,
         driver_listener_class,
         command_executor_class,
+        set_log_level_mod,
         get_qs_logger_mod,
         xml_logger_class,
         runtime_configuration_class,
@@ -94,23 +96,18 @@ class TestMain(TestCase):
 
         self._instance.run_driver(driver_name)
         runtime_configuration_class.assert_called_once_with(config_path)
-        join_calls = [
-            call(self._driver_path, driver_name + "_" + "RuntimeConfig.yml"),
-            call(driver_name + "--" + time + ".xml"),
-        ]
-        os_mod.path.join.has_calls(join_calls)
         datetime_mod.now.assert_called_once_with()
         time_inst.strftime.assert_called_once_with("%d-%b-%Y--%H-%M-%S")
         xml_logger_class.assert_called_once_with(xml_log_path)
         get_qs_logger_mod.assert_called_once_with(
             log_group=driver_name,
             log_file_prefix=driver_name + "_commands",
-            log_category="COMMANDS",
+            use_context=False,
         )
         runtime_config_instance.read_key.assert_called_once_with(
             "LOGGING.LEVEL", "INFO"
         )
-        command_logger.setLevel.assert_called_once_with(log_level)
+        set_log_level_mod.assert_called_once_with(command_logger, log_level)
         importlib_mod.import_module.assert_called_once_with(
             f"{driver_name}.driver_commands", package=None
         )
